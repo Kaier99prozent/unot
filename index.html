@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>UNO — United Nation Official Token (Live)</title>
+  <style>
+    :root{--bg:#071428;--card:#0b2540;--accent:#1fb6ff;--muted:#9fb3d9;--text:#e8f6ff}
+    body{margin:0;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;background:linear-gradient(180deg,#041426 0%, #071428 60%);color:var(--text)}
+    header{display:flex;justify-content:space-between;align-items:center;padding:18px 28px;background:rgba(0,0,0,0.12)}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,#2aa7ff,#0057b7);display:flex;align-items:center;justify-content:center;font-weight:700;color:white}
+    .brand h1{font-size:16px;margin:0}
+    .hero{display:flex;gap:20px;padding:26px 28px;align-items:center}
+    .priceCard{background:var(--card);padding:18px;border-radius:12px;min-width:320px}
+    .priceLarge{font-size:28px;font-weight:700}
+    .meta{color:var(--muted);font-size:13px;margin-top:6px}
+    .chartCard{flex:1;background:rgba(255,255,255,0.03);padding:18px;border-radius:12px}
+    #chart{width:100%;height:320px;border-radius:10px;background:linear-gradient(180deg,#071a2b, #041221);display:block}
+    .small{font-size:13px;color:var(--muted)}
+    .pricesTable{margin-top:14px;display:flex;gap:8px;overflow:hidden}
+    .priceCell{background:rgba(255,255,255,0.03);padding:8px 10px;border-radius:8px;min-width:100px;text-align:center}
+    .footer{padding:18px 28px;color:var(--muted);font-size:13px}
+    @media (max-width:800px){.hero{flex-direction:column}.priceCard{width:100%}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">UNO</div>
+      <div>
+        <h1>United Nation Official Token</h1>
+        <div class="small">Official Token created by Kaier</div>
+      </div>
+    </div>
+    <div class="small">Live</div>
+  </header>
+
+  <main style="padding:18px 28px">
+    <section class="hero">
+      <div class="priceCard">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <div class="small">Price (UNO)</div>
+            <div class="priceLarge" id="priceLarge">100.00</div>
+            <div class="meta" id="priceChange">+0.00% (1s)</div>
+          </div>
+          <div style="text-align:right">
+            <div class="small">Market</div>
+            <div class="meta">Market Cap: 100</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chartCard">
+        <canvas id="chart"></canvas>
+        <div class="small" style="margin-top:8px;color:var(--muted)">Data: UNO — Designed by Kaier</div>
+        <div class="pricesTable" id="pricesTable" aria-hidden="false"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="footer">Designed by Kaier</div>
+
+  <script>
+    const INITIAL_PRICE = 100.0;
+    const POINTS_LEFT = 60;
+    const POINTS_RIGHT = 60;
+    const WINDOW_POINTS = POINTS_LEFT + 1 + POINTS_RIGHT;
+    const STEP_MS = 1000; // 1 Sekunde
+    const SWING_PER_MIN = 0.002; // ±0,2% pro Minute
+
+    const canvas = document.getElementById('chart');
+    const ctx = canvas.getContext('2d');
+    const priceLarge = document.getElementById('priceLarge');
+    const priceChange = document.getElementById('priceChange');
+    const pricesTable = document.getElementById('pricesTable');
+
+    function resizeCanvas(){
+      canvas.width = canvas.clientWidth * devicePixelRatio;
+      canvas.height = canvas.clientHeight * devicePixelRatio;
+      draw();
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    let prices = new Array(WINDOW_POINTS).fill(null);
+    for(let i=0;i<POINTS_LEFT;i++) prices[i] = INITIAL_PRICE;
+    prices[POINTS_LEFT] = INITIAL_PRICE;
+
+    function randomSmallChange(){
+      // 1 Sekunde → 1/60 Minute
+      const fraction = 1/60;
+      return (Math.random() - 0.5) * 2 * SWING_PER_MIN * fraction;
+    }
+
+    function step(){
+      const lastIndex = prices.findLastIndex(p => p !== null);
+      const last = prices[lastIndex];
+      const change = randomSmallChange();
+      const newPrice = last * (1 + change);
+
+      prices[POINTS_LEFT] = newPrice;
+      prices.shift();
+      prices.push(null);
+
+      updatePriceDisplay(newPrice, change);
+      updateTable();
+      draw();
+    }
+
+    function updatePriceDisplay(p, change){
+      priceLarge.textContent = p.toFixed(2);
+      const pct = (change*100).toFixed(4);
+      const sign = (pct>=0) ? '+' : '';
+      priceChange.textContent = `${sign}${pct}% (1s)`;
+    }
+
+    function updateTable(){
+      const realPrices = prices.filter(p=>p!==null);
+      const last10 = realPrices.slice(-10);
+      pricesTable.innerHTML = '';
+      last10.forEach(p=>{
+        const cell = document.createElement('div');
+        cell.className = 'priceCell';
+        cell.textContent = p.toFixed(2) + ' UNO';
+        pricesTable.appendChild(cell);
+      });
+      pricesTable.scrollLeft = pricesTable.scrollWidth;
+    }
+
+    function draw(){
+      const w = canvas.width; const h = canvas.height;
+      ctx.clearRect(0,0,w,h);
+
+      const g = ctx.createLinearGradient(0,0,0,h);
+      g.addColorStop(0,'#042033'); g.addColorStop(1,'#02111a');
+      ctx.fillStyle = g; ctx.fillRect(0,0,w,h);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.03)'; ctx.lineWidth = 1;
+      const gridLines = 6;
+      for(let i=0;i<=gridLines;i++){
+        const y = i*(h/gridLines);
+        ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke();
+      }
+
+      const real = prices.filter(p=>p!==null);
+      if(real.length === 0) return;
+      const minP = Math.min(...real);
+      const maxP = Math.max(...real);
+      const pad = (maxP - minP) * 0.2 || 1;
+      const vpMin = minP - pad;
+      const vpMax = maxP + pad;
+
+      const cx = w/2;
+      const stepX = w / (POINTS_LEFT + POINTS_RIGHT);
+
+      ctx.beginPath();
+      ctx.lineWidth = 2.5 * devicePixelRatio;
+      ctx.strokeStyle = '#1fb6ff';
+      for(let i=0;i<prices.length;i++){
+        const idxFromCenter = i - POINTS_LEFT;
+        const x = cx + idxFromCenter * stepX;
+        const p = prices[i];
+        if(p === null){ ctx.setLineDash([6*devicePixelRatio,6*devicePixelRatio]); continue; }
+        const y = h - ((p - vpMin) / (vpMax - vpMin)) * h;
+        if(i===0){ ctx.moveTo(x,y); ctx.setLineDash([]); } else ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      ctx.fillRect(cx-1,0,2,h);
+
+      const latest = prices[POINTS_LEFT];
+      if(latest!==null){
+        ctx.fillStyle = 'rgba(31,182,255,0.12)';
+        const bx = cx + 12*devicePixelRatio; const by = 12*devicePixelRatio;
+        ctx.fillRect(bx, by, 120*devicePixelRatio, 44*devicePixelRatio);
+        ctx.fillStyle = '#e8f6ff'; ctx.font = `${14*devicePixelRatio}px monospace`;
+        ctx.fillText('UNO ' + latest.toFixed(2), bx + 8*devicePixelRatio, by + 26*devicePixelRatio);
+      }
+    }
+
+    resizeCanvas(); updateTable(); draw();
+    setInterval(step, STEP_MS); // automatisch jede Sekunde
+  </script>
+</body>
+</html>
